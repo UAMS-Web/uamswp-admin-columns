@@ -41,3 +41,11 @@ uamswp
 unslash
 wcag
 worktrees
+
+# WordPress function and legacy column identifiers.
+absint
+kses
+postid
+termid
+uamscol
+wpdb

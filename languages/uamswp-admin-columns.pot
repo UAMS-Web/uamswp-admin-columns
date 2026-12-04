@@ -1,0 +1,439 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the UAMSWP Admin Columns package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: UAMSWP Admin Columns 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/UAMS-Web/uamswp-admin-columns/"
+"issues\n"
+"POT-Creation-Date: 2026-12-04 08:41-0600\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=CHARSET\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: includes/ListActions.php:34
+msgid "This column cannot be edited."
+msgstr ""
+
+#: includes/ListActions.php:42 includes/ListActions.php:62
+msgid "One or more selected rows cannot be edited."
+msgstr ""
+
+#: includes/ListActions.php:57
+msgid "Enter a valid value."
+msgstr ""
+
+#. translators: 1: number of rows saved, 2: number of rows selected.
+#: includes/ListActions.php:75
+#, php-format
+msgid "Saved %1$d of %2$d rows."
+msgstr ""
+
+#: includes/ListActions.php:93
+msgid "Choose a view with export columns and select rows to export."
+msgstr ""
+
+#: includes/ListScreen.php:182
+msgid "Edit"
+msgstr ""
+
+#: includes/ListScreen.php:250
+msgid "Column views"
+msgstr ""
+
+#: includes/ListScreen.php:252
+msgid "WordPress view"
+msgstr ""
+
+#: includes/ListScreen.php:260
+msgid "Manage views"
+msgstr ""
+
+#: includes/ListScreen.php:269
+msgid "Edit selected rows"
+msgstr ""
+
+#: includes/ListScreen.php:275
+msgid "Edit selected"
+msgstr ""
+
+#: includes/ListScreen.php:284
+msgid "Export selected to CSV"
+msgstr ""
+
+#: includes/ListScreen.php:288
+msgid "Select rows in the table first."
+msgstr ""
+
+#: includes/ListScreen.php:289
+msgid "Save"
+msgstr ""
+
+#: includes/ListScreen.php:290
+msgid "Cancel"
+msgstr ""
+
+#: includes/ListScreen.php:291
+msgid "The request could not be completed."
+msgstr ""
+
+#: includes/ListScreen.php:294
+msgid "Edit column value"
+msgstr ""
+
+#: includes/ListScreen.php:319
+msgid "Filter by column"
+msgstr ""
+
+#: includes/ListScreen.php:325
+msgid "Filter value"
+msgstr ""
+
+#: includes/ListScreen.php:327 includes/Settings.php:175
+msgid "Filter"
+msgstr ""
+
+#: includes/ListScreen.php:329
+msgid "Clear column filter"
+msgstr ""
+
+#: includes/Screens.php:17
+msgid "Media Library"
+msgstr ""
+
+#: includes/Screens.php:18
+msgid "Users"
+msgstr ""
+
+#: includes/Settings.php:20
+msgid "UAMSWP Admin Columns"
+msgstr ""
+
+#: includes/Settings.php:21
+msgid "Admin Columns"
+msgstr ""
+
+#: includes/Settings.php:48
+msgid "You do not have permission to view this page."
+msgstr ""
+
+#: includes/Settings.php:61
+msgid ""
+"Set up views for WordPress list screens. Use a view to choose which columns "
+"to show, in what order, and who can use it."
+msgstr ""
+
+#: includes/Settings.php:63
+msgid "Saved views"
+msgstr ""
+
+#: includes/Settings.php:65
+msgid "No views are saved on this site."
+msgstr ""
+
+#. translators: %d: number of saved views.
+#: includes/Settings.php:70
+#, php-format
+msgid "Show saved views (%d)"
+msgstr ""
+
+#: includes/Settings.php:84
+msgid "Edit view"
+msgstr ""
+
+#: includes/Settings.php:84 includes/Settings.php:137
+msgid "New view"
+msgstr ""
+
+#: includes/Settings.php:89
+msgid "View name"
+msgstr ""
+
+#: includes/Settings.php:93
+msgid "List screen"
+msgstr ""
+
+#: includes/Settings.php:95
+msgid "Choose a screen"
+msgstr ""
+
+#: includes/Settings.php:102
+msgid "Allowed roles"
+msgstr ""
+
+#: includes/Settings.php:110
+msgid "Allowed user IDs, separated by commas"
+msgstr ""
+
+#: includes/Settings.php:113
+msgid ""
+"Leave both access fields empty to share the view with everyone who can open "
+"the list."
+msgstr ""
+
+#: includes/Settings.php:114
+msgid "Allow wide tables to scroll"
+msgstr ""
+
+#: includes/Settings.php:116
+msgid "Columns"
+msgstr ""
+
+#: includes/Settings.php:117
+msgid ""
+"Use a WordPress column key, an ACF field key, a custom field name, or a "
+"taxonomy name. For a built-in value, use one of the keys below."
+msgstr ""
+
+#: includes/Settings.php:119
+msgid "Built-in value keys"
+msgstr ""
+
+#: includes/Settings.php:126
+msgid ""
+"Sort, filter, and edit are offered where the field and list screen support "
+"them."
+msgstr ""
+
+#: includes/Settings.php:133
+msgid "Add column"
+msgstr ""
+
+#: includes/Settings.php:135
+msgid "Save view"
+msgstr ""
+
+#: includes/Settings.php:138
+msgid "Delete this saved view?"
+msgstr ""
+
+#: includes/Settings.php:138
+msgid "Delete view"
+msgstr ""
+
+#: includes/Settings.php:143
+msgid "Import from Admin Columns Pro"
+msgstr ""
+
+#: includes/Settings.php:144
+msgid ""
+"Copy saved views from this site. Importing again skips views already copied. "
+"Review the imported fields before testing with other users."
+msgstr ""
+
+#: includes/Settings.php:147
+msgid "Import saved views"
+msgstr ""
+
+#: includes/Settings.php:167
+msgid "WordPress column"
+msgstr ""
+
+#: includes/Settings.php:168
+msgid "Built-in value"
+msgstr ""
+
+#: includes/Settings.php:169
+msgid "ACF field"
+msgstr ""
+
+#: includes/Settings.php:170
+msgid "Custom field"
+msgstr ""
+
+#: includes/Settings.php:171
+msgid "Taxonomy"
+msgstr ""
+
+#: includes/Settings.php:174
+msgid "Sort"
+msgstr ""
+
+#: includes/Settings.php:176
+msgid "Edit in list"
+msgstr ""
+
+#: includes/Settings.php:177
+msgid "Bulk edit"
+msgstr ""
+
+#: includes/Settings.php:178
+msgid "CSV"
+msgstr ""
+
+#: includes/Settings.php:182
+msgid "Column settings"
+msgstr ""
+
+#: includes/Settings.php:183
+msgid "Type"
+msgstr ""
+
+#: includes/Settings.php:190
+msgid "Key"
+msgstr ""
+
+#: includes/Settings.php:193
+msgid "Heading"
+msgstr ""
+
+#: includes/Settings.php:196
+msgid "Width"
+msgstr ""
+
+#: includes/Settings.php:199
+msgid "Unit"
+msgstr ""
+
+#: includes/Settings.php:211
+msgid "Move up"
+msgstr ""
+
+#: includes/Settings.php:212
+msgid "Move down"
+msgstr ""
+
+#: includes/Settings.php:213
+msgid "Remove"
+msgstr ""
+
+#: includes/Settings.php:223
+msgid "View saved."
+msgstr ""
+
+#: includes/Settings.php:224
+msgid "View deleted."
+msgstr ""
+
+#: includes/Settings.php:225
+msgid "Enter a view name, choose a list screen, and add at least one column."
+msgstr ""
+
+#: includes/Settings.php:226
+msgid "No Admin Columns Pro views were found for this site."
+msgstr ""
+
+#: includes/Settings.php:227
+msgid "The changes could not be saved. Try again."
+msgstr ""
+
+#. translators: 1: number imported, 2: number skipped, 3: number of columns skipped.
+#: includes/Settings.php:230
+#, php-format
+msgid "Imported %1$d views. Skipped %2$d views and %3$d columns."
+msgstr ""
+
+#: includes/Settings.php:247
+msgid "You do not have permission to change views."
+msgstr ""
+
+#: includes/Values.php:21
+msgid "ID"
+msgstr ""
+
+#: includes/Values.php:22 includes/Values.php:121
+msgid "Title"
+msgstr ""
+
+#: includes/Values.php:23
+msgid "Slug"
+msgstr ""
+
+#: includes/Values.php:24
+msgid "Status"
+msgstr ""
+
+#: includes/Values.php:25
+msgid "Published Date"
+msgstr ""
+
+#: includes/Values.php:26
+msgid "Last Modified"
+msgstr ""
+
+#: includes/Values.php:27 includes/Values.php:122
+msgid "Author"
+msgstr ""
+
+#: includes/Values.php:28
+msgid "Parent"
+msgstr ""
+
+#: includes/Values.php:29
+msgid "Excerpt"
+msgstr ""
+
+#: includes/Values.php:30
+msgid "Content"
+msgstr ""
+
+#: includes/Values.php:31
+msgid "Permalink"
+msgstr ""
+
+#: includes/Values.php:32
+msgid "Order"
+msgstr ""
+
+#: includes/Values.php:33
+msgid "Featured Image"
+msgstr ""
+
+#: includes/Values.php:34
+msgid "Image Preview"
+msgstr ""
+
+#: includes/Values.php:35
+msgid "File Size"
+msgstr ""
+
+#: includes/Values.php:36
+msgid "Dimensions"
+msgstr ""
+
+#: includes/Values.php:37
+msgid "File URL"
+msgstr ""
+
+#: includes/Values.php:38
+msgid "Page Template"
+msgstr ""
+
+#: includes/Values.php:120
+msgid "Name"
+msgstr ""
+
+#: includes/Values.php:123
+msgid "Date"
+msgstr ""
+
+#: includes/Values.php:124
+msgid "Email"
+msgstr ""
+
+#: includes/Values.php:125
+msgid "Posts"
+msgstr ""
+
+#: includes/Values.php:126
+msgid "Role"
+msgstr ""
+
+#: includes/Values.php:295 includes/Values.php:348
+msgid "Yes"
+msgstr ""
+
+#: includes/Values.php:295 includes/Values.php:348
+msgid "No"
+msgstr ""
+
+#: uamswp-admin-columns.php:54
+msgid "UAMSWP Admin Columns requires PHP 8.2 or newer and has not loaded."
+msgstr ""

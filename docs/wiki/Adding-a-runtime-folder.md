@@ -2,7 +2,6 @@ Written against the unreleased `main` branch.
 
 The plugin needs a new folder at run time (`assets/`, `templates/`, a committed library), and it has to reach the sites that install the plugin.
 
-**In a plugin made from this template:** the keep-list below names the main file `uams-plugin-template.php`; after the rename it names the plugin's own main file. Add each runtime folder the plugin ships to the example.
 
 ## Why the download needs a keep-list
 
@@ -11,7 +10,7 @@ Sites install a branch download through WP Pusher, and a server may serve the pl
 ```gitattributes
 /* export-ignore
 /.* export-ignore
-/uams-plugin-template.php -export-ignore
+/uamswp-admin-columns.php -export-ignore
 /uninstall.php -export-ignore
 /readme.txt -export-ignore
 /LICENSE -export-ignore

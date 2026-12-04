@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace UAMSWeb\PluginTemplate;
+namespace UAMSWeb\AdminColumns;
 
 defined('ABSPATH') || exit;
 
@@ -19,8 +19,17 @@ final class Plugin
     {
         add_action('init', [self::class, 'load_textdomain']);
         add_action('admin_menu', [Settings::class, 'register_page']);
-        add_action('admin_init', [Settings::class, 'register_setting']);
+        add_action('current_screen', [ListScreen::class, 'register']);
+        add_action('wp_ajax_'.ListActions::EDIT, [ListActions::class, 'edit']);
+        add_action('admin_post_'.ListActions::EXPORT, [ListActions::class, 'export']);
         add_action('admin_post_'.Settings::ACTION, [Settings::class, 'handle_save']);
+    }
+
+    public static function assets(): void
+    {
+        $base = plugin_dir_url(UAMSWP_ADMIN_COLUMNS_FILE);
+        wp_enqueue_style('uamswp-admin-columns', $base.'assets/admin.css', [], UAMSWP_ADMIN_COLUMNS_VERSION);
+        wp_enqueue_script('uamswp-admin-columns', $base.'assets/admin.js', [], UAMSWP_ADMIN_COLUMNS_VERSION, true);
     }
 
     /**
@@ -32,9 +41,9 @@ final class Plugin
     public static function load_textdomain(): void
     {
         load_plugin_textdomain(
-            'uams-plugin-template',
+            'uamswp-admin-columns',
             false,
-            dirname(plugin_basename(UAMS_PLUGIN_TEMPLATE_FILE)).'/languages'
+            dirname(plugin_basename(UAMSWP_ADMIN_COLUMNS_FILE)).'/languages'
         );
     }
 
@@ -47,7 +56,7 @@ final class Plugin
      */
     public static function activate(): void
     {
-        add_option('uams_plugin_template_version', UAMS_PLUGIN_TEMPLATE_VERSION, '', false);
+        add_option('uamswp_admin_columns_version', UAMSWP_ADMIN_COLUMNS_VERSION, '', false);
     }
 
     /**
@@ -55,6 +64,6 @@ final class Plugin
      */
     public static function deactivate(): void
     {
-        wp_clear_scheduled_hook('uams_plugin_template_cron');
+        // Saved views remain available after reactivation.
     }
 }

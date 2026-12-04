@@ -1,0 +1,115 @@
+.uams-columns-settings .uams-columns-view-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    max-width: 1100px;
+    gap: 6px 16px;
+    margin: 12px 0;
+}
+
+.uams-columns-settings .uams-columns-view-list li span {
+    display: block;
+    color: #50575e;
+}
+
+.uams-columns-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    border: 1px solid #c3c4c7;
+    border-radius: 3px;
+    background: #fff;
+    padding: 12px;
+    margin: 0 0 8px;
+}
+
+.uams-columns-row > label {
+    display: grid;
+    gap: 4px;
+}
+
+.uams-columns-row [type="number"] {
+    width: 6em;
+}
+
+.uams-columns-flags,
+.uams-columns-row-actions,
+.uams-columns-tools nav,
+.uams-columns-actions,
+.uams-columns-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.uams-columns-tools {
+    padding: 12px;
+}
+
+.uams-columns-tools nav button,
+.uams-columns-tools nav a {
+    margin: 0;
+}
+
+.uams-columns-tools nav [aria-current="page"] {
+    color: #fff;
+    border-color: #2271b1;
+    background: #2271b1;
+}
+
+.uams-columns-tools form {
+    margin: 0;
+}
+
+.uams-columns-tools .uams-columns-filter,
+.uams-columns-actions:not(:empty) {
+    margin-top: 10px;
+}
+
+.uams-columns-scroll {
+    overflow-x: auto;
+}
+
+.uams-columns-scroll .wp-list-table {
+    min-width: 1000px;
+}
+
+.uams-columns-value {
+    overflow-wrap: anywhere;
+}
+
+.uams-columns-edit {
+    display: block;
+    margin-top: 4px;
+}
+
+.uams-columns-dialog {
+    width: min(420px, calc(100vw - 32px));
+    padding: 22px;
+    border: 1px solid #8c8f94;
+    border-radius: 4px;
+}
+
+.uams-columns-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+
+.uams-columns-dialog h2 {
+    margin-top: 0;
+}
+
+.uams-columns-dialog label {
+    display: block;
+    margin-bottom: 6px;
+}
+
+.uams-columns-dialog input,
+.uams-columns-dialog textarea,
+.uams-columns-dialog select {
+    width: 100%;
+}
+
+.uams-columns-dialog button + button {
+    margin-left: 6px;
+}

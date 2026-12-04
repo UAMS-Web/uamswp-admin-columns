@@ -1,4 +1,5 @@
 {
+    "name": "uamswp-admin-columns",
     "private": true,
     "description": "Development tooling only. Sites install a branch download, which the keep-list in .gitattributes leaves this file out of.",
     "scripts": {

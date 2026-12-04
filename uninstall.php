@@ -14,18 +14,18 @@ if (! defined('WP_UNINSTALL_PLUGIN')) {
 /**
  * Delete the plugin's options from the current site.
  */
-function uams_plugin_template_remove_site_data(): void
+function uamswp_admin_columns_remove_site_data(): void
 {
-    delete_option('uams_plugin_template_greeting');
-    delete_option('uams_plugin_template_version');
+    delete_option('uamswp_admin_columns_views');
+    delete_option('uamswp_admin_columns_version');
 }
 
 if (is_multisite()) {
-    foreach (get_sites(['number' => 0]) as $uams_plugin_template_site) {
-        switch_to_blog((int) $uams_plugin_template_site->blog_id);
-        uams_plugin_template_remove_site_data();
+    foreach (get_sites(['number' => 0]) as $uamswp_admin_columns_site) {
+        switch_to_blog((int) $uamswp_admin_columns_site->blog_id);
+        uamswp_admin_columns_remove_site_data();
         restore_current_blog();
     }
 } else {
-    uams_plugin_template_remove_site_data();
+    uamswp_admin_columns_remove_site_data();
 }

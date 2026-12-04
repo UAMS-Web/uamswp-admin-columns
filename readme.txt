@@ -1,25 +1,21 @@
-=== UAMS Plugin Template ===
-Contributors: uams
-Tags: template
+=== UAMSWP Admin Columns ===
+Tags: admin, columns, custom fields, multisite
 Requires at least: 6.8
-Tested up to: 7.0
 Requires PHP: 8.2
 Stable tag: 0.1.0
-License: GPLv3 or later
+License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
-The starting point for a UAMS-Web WordPress plugin.
-
-== Description ==
-
-A template that a new UAMS-Web WordPress plugin is created from. Replace this description with the plugin's own.
+Manage WordPress list columns and import saved Admin Columns Pro views.
 
 == Installation ==
 
-1. Deploy the plugin folder to `/wp-content/plugins/`, or upload the release ZIP on the Plugins screen.
-2. Activate the plugin on the Plugins screen. On a multisite network, activate it for the network or for a single site.
+1. Upload the plugin ZIP from Plugins > Add Plugin > Upload Plugin.
+2. Activate the plugin on a test site.
+3. Go to Settings > Admin Columns and import or create a view.
+4. Deactivate Admin Columns Pro before trying the new views on list screens.
 
 == Changelog ==
 
 = 0.1.0 =
-* First version.
+* Initial version for team testing.

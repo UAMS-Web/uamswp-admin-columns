@@ -16,7 +16,7 @@ parameters:
     paths:
         - includes
         - tests
-        - uams-plugin-template.php
+        - uamswp-admin-columns.php
         - uninstall.php
 
     # The Integration suite's own Composer setup is not this repository's code.
@@ -53,4 +53,9 @@ parameters:
         # downgraded underneath an already-active plugin.
         -
             identifier: if.alwaysFalse
-            path: uams-plugin-template.php
+            path: uamswp-admin-columns.php
+        # Core's wp_update_term() accepts a name; the pinned stubs omit it.
+        -
+            identifier: argument.type
+            message: '#wp_update_term expects .*array\{name: string\} given#'
+            path: includes/Values.php
