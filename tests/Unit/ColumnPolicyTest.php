@@ -228,3 +228,68 @@ it('renders attachment images only for readable media', function (): void {
     when('current_user_can')->alias(static fn (string $capability, int $id): bool => $id === 11);
     expect(Values::image('post', 11, $column))->toBe('');
 });
+
+it('uses ACF choices only for a registered field in a matching group', function (): void {
+    $column = ['kind' => 'acf', 'source' => 'field_fixture'];
+    $field = ['key' => 'field_fixture', 'name' => 'fixture_choice', 'type' => 'select', 'choices' => ['red' => 'Red', 'blue' => 'Blue']];
+    when('acf_get_field')->justReturn($field);
+    when('acf_get_field_groups')->justReturn([['key' => 'group_fixture']]);
+    when('acf_get_fields')->justReturn([$field]);
+    when('registered_meta_key_exists')->justReturn(true);
+    when('is_protected_meta')->justReturn(false);
+    when('apply_filters')->justReturn(true);
+    when('get_field')->justReturn('red');
+    when('acf_validate_value')->justReturn(true);
+    expectFunction('update_field')->once()->with('field_fixture', 'blue', 11)->andReturn(true);
+
+    expect(Values::read('post', 11, $column))->toBe('Red')
+        ->and(Values::editor('post', 11, $column))->toBe(['type' => 'select', 'value' => 'red', 'choices' => ['red' => 'Red', 'blue' => 'Blue']])
+        ->and(Values::write('post', 11, $column, 'unknown'))->toBeFalse()
+        ->and(Values::write('post', 11, $column, 'red'))->toBeTrue()
+        ->and(Values::write('post', 11, $column, 'blue'))->toBeTrue();
+
+    when('registered_meta_key_exists')->justReturn(false);
+    expect(Values::read('post', 11, $column, 'export'))->toBe('')
+        ->and(Values::editor('post', 11, $column))->toBeNull();
+
+    when('registered_meta_key_exists')->justReturn(true);
+    when('acf_get_fields')->justReturn([['key' => 'field_other']]);
+    expect(Values::read('post', 11, $column, 'export'))->toBe('');
+});
+
+it('validates ACF numbers and treats required empty values as invalid', function (): void {
+    $column = ['kind' => 'acf', 'source' => 'field_fixture'];
+    $field = ['key' => 'field_fixture', 'name' => 'fixture_number', 'type' => 'number', 'required' => true, 'min' => 1, 'max' => 5];
+    when('acf_get_field')->justReturn($field);
+    when('acf_get_field_groups')->justReturn([['key' => 'group_fixture']]);
+    when('acf_get_fields')->justReturn([$field]);
+    when('registered_meta_key_exists')->justReturn(true);
+    when('is_protected_meta')->justReturn(false);
+    when('apply_filters')->justReturn(true);
+    when('get_field')->justReturn('3');
+    when('acf_validate_value')->alias(static fn (string $value): bool => $value !== '4');
+    expectFunction('update_field')->once()->with('field_fixture', '1', 11)->andReturn(true);
+    expectFunction('update_field')->once()->with('field_fixture', '5', 11)->andReturn(false);
+
+    foreach (['0', '6', '', '44 letters', '4'] as $value) {
+        expect(Values::write('post', 11, $column, $value))->toBeFalse();
+    }
+    expect(Values::write('post', 11, $column, '1'))->toBeTrue()
+        ->and(Values::write('post', 11, $column, '5'))->toBeFalse();
+});
+
+it('displays a multiple ACF choice without offering a single-value editor', function (): void {
+    $column = ['kind' => 'acf', 'source' => 'field_fixture'];
+    $field = ['key' => 'field_fixture', 'name' => 'fixture_choices', 'type' => 'select', 'multiple' => true, 'choices' => ['red' => 'Red', 'blue' => 'Blue']];
+    when('acf_get_field')->justReturn($field);
+    when('acf_get_field_groups')->justReturn([['key' => 'group_fixture']]);
+    when('acf_get_fields')->justReturn([$field]);
+    when('registered_meta_key_exists')->justReturn(true);
+    when('is_protected_meta')->justReturn(false);
+    when('apply_filters')->justReturn(true);
+    when('get_field')->justReturn(['red', 'blue', 'additional', []]);
+
+    expect(Values::read('post', 11, $column, 'export'))->toBe('Red, Blue, additional')
+        ->and(Values::editor('post', 11, $column))->toBeNull()
+        ->and(Values::read('post', 11, ['kind' => 'acf', 'source' => 'fixture_choices']))->toBe('');
+});
