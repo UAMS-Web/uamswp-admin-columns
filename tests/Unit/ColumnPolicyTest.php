@@ -137,3 +137,94 @@ it('rejects a stale export revision before emitting a download', function (): vo
         $_POST = $prior;
     }
 });
+
+it('keeps scalar text and bounded display lists readable', function (): void {
+    when('wp_strip_all_tags')->alias(static fn (string $value): string => strip_tags($value));
+    expect(Values::as_text(['<b>Room</b>', '', 0, ['West', ['Wing', ['Not displayed']]], new stdClass]))->toBe('Room, 0, West, Wing')
+        ->and(Values::as_text(null))->toBe('')
+        ->and(Values::as_text(false))->toBe('')
+        ->and(Values::as_text('  <i>Place</i>  '))->toBe('Place')
+        ->and(explode(', ', Values::as_text(range(1, 101))))->toHaveCount(100);
+});
+
+it('reads native post values and resolves optional relationships under WordPress permissions', function (): void {
+    $post = new WP_Post;
+    $post->post_name = 'example-post';
+    $post->post_date = '2026-01-01';
+    $post->post_modified = '2026-02-01';
+    $post->post_parent = 22;
+    $post->menu_order = 5;
+    when('get_post')->justReturn($post);
+    when('get_permalink')->justReturn('https://example.org/example-post/');
+    when('get_the_author_meta')->justReturn('Fixture author');
+    when('get_the_title')->justReturn('Fixture parent');
+    when('get_page_template_slug')->justReturn('wide.php');
+    when('get_post_thumbnail_id')->justReturn(24);
+    when('wp_get_attachment_url')->justReturn('https://example.org/image.png');
+    when('wp_get_attachment_metadata')->justReturn(['width' => 120, 'height' => 60]);
+    when('get_the_terms')->alias(static fn (int $id, string $taxonomy): array => [(object) ['name' => $taxonomy]]);
+    when('wp_list_pluck')->alias(static fn (array $objects, string $key): array => array_map(static fn (object $row): string => (string) ($row->{$key} ?? ''), $objects));
+
+    foreach ([
+        'id' => '11', 'name' => 'Original', 'slug' => 'example-post', 'status' => 'publish',
+        'date' => '2026-01-01', 'modified' => '2026-02-01', 'author' => 'Fixture author',
+        'parent' => 'Fixture parent', 'permalink' => 'https://example.org/example-post/',
+        'menu_order' => '5', 'page_template' => 'wide.php', 'featured_image' => 'https://example.org/image.png',
+        'dimensions' => '120 × 60', 'categories' => 'category', 'tags' => 'post_tag', 'unsupported' => '',
+    ] as $source => $expected) {
+        expect(Values::read('post', 11, ['kind' => 'builtin', 'source' => $source]))->toBe($expected);
+    }
+
+    when('current_user_can')->alias(static fn (string $capability, int $id): bool => $id === 11);
+    expect(Values::read('post', 11, ['kind' => 'builtin', 'source' => 'parent']))->toBe('')
+        ->and(Values::read('post', 11, ['kind' => 'builtin', 'source' => 'featured_image']))->toBe('')
+        ->and(Values::read('post', 11, ['kind' => 'taxonomy', 'source' => 'topic']))->toBe('topic');
+});
+
+it('selects native editor types and rejects a fractional menu order before saving', function (): void {
+    expect(Values::editor('post', 11, ['kind' => 'builtin', 'source' => 'excerpt']))
+        ->toBe(['type' => 'textarea', 'value' => 'Fixture excerpt', 'choices' => []])
+        ->and(Values::editor('post', 11, ['kind' => 'native', 'source' => 'menu_order']))
+        ->toBe(['type' => 'number', 'value' => '0', 'choices' => []])
+        ->and(Values::editor('post', 11, ['kind' => 'native', 'source' => 'status']))->toBeNull();
+
+    expectFunction('wp_update_post')->once()->with(['ID' => 11, 'menu_order' => -2], true)->andReturn(11);
+    $column = ['kind' => 'native', 'source' => 'menu_order'];
+    expect(Values::write('post', 11, $column, '1.5'))->toBeFalse()
+        ->and(Values::write('post', 11, $column, 'not numeric'))->toBeFalse()
+        ->and(Values::write('post', 11, $column, '-2'))->toBeTrue();
+});
+
+it('gives the normal media alt editor a field-policy veto and avoids redundant writes', function (): void {
+    $post = new WP_Post;
+    $post->post_type = 'attachment';
+    when('get_post')->justReturn($post);
+    $alt = ['kind' => 'meta', 'source' => '_wp_attachment_image_alt'];
+    when('get_post_meta')->justReturn('Original alt');
+    when('get_metadata')->justReturn('Original alt');
+    when('apply_filters')->returnArg(2);
+    expectFunction('update_post_meta')->once()->with(11, '_wp_attachment_image_alt', 'Updated alt')->andReturn(true);
+
+    expect(Values::read('wp-media', 11, $alt, 'export'))->toBe('Original alt')
+        ->and(Values::editor('wp-media', 11, $alt))->toBe(['type' => 'text', 'value' => 'Original alt', 'choices' => []])
+        ->and(Values::write('wp-media', 11, $alt, 'Original alt'))->toBeTrue()
+        ->and(Values::write('wp-media', 11, $alt, 'Updated alt'))->toBeTrue();
+
+    when('apply_filters')->justReturn(false);
+    expect(Values::read('wp-media', 11, $alt, 'export'))->toBe('')
+        ->and(Values::editor('wp-media', 11, $alt))->toBeNull()
+        ->and(Values::write('wp-media', 11, $alt, 'Rejected'))->toBeFalse();
+});
+
+it('renders attachment images only for readable media', function (): void {
+    $post = new WP_Post;
+    when('get_post')->justReturn($post);
+    when('get_post_thumbnail_id')->justReturn(24);
+    expectFunction('wp_get_attachment_image')->once()->with(24, [60, 60])->andReturn('<img src="example.png" alt="">');
+    $column = ['kind' => 'builtin', 'source' => 'featured_image'];
+    expect(Values::image('post', 11, $column))->toBe('<img src="example.png" alt="">')
+        ->and(Values::image('post', 11, ['kind' => 'native', 'source' => 'title']))->toBe('');
+
+    when('current_user_can')->alias(static fn (string $capability, int $id): bool => $id === 11);
+    expect(Values::image('post', 11, $column))->toBe('');
+});
