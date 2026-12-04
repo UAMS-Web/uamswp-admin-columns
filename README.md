@@ -10,16 +10,20 @@ Configure the columns on WordPress list screens. The plugin uses the [UAMS WordP
 4. Review a Provider or Location view as an administrator, then sign in as an editor to check view access and field permissions.
 5. Test a filter, switch between sort directions, edit a disposable row, and export selected rows to CSV. On multisite, repeat the import on each site being tested.
 
-Saved layouts are local to the current site. Import uses the existing Admin Columns Pro tables and does not modify them. A second import skips existing copies. The original WordPress layout is available from the view selector. Deactivating UAMSWP Admin Columns preserves views. Uninstalling it removes its own settings.
+Saved layouts are local to the current site. Import uses the existing Admin Columns Pro tables and does not modify them. It skips existing copies and layouts whose saved access rules cannot be verified. Review access on any views imported with 0.1.0 before enabling them for other users. The original WordPress layout is available from the view selector. Deactivating UAMSWP Admin Columns preserves views. Uninstalling it removes its own settings.
 
 ## Supported features
 
 - Named views with ordered columns, headings, widths, optional horizontal scrolling, and access by role or user ID.
 - Lists for posts, pages, custom post types, terms, media in List mode, and users.
 - WordPress columns, common post and media values, ACF fields, custom field values, and post taxonomies. ACF is required for ACF columns.
-- Sorting and filtering on supported post and media columns. Custom field query controls require permission to edit other users' content and read private content. Taxonomy filters use the term slug.
+- Sorting and filtering on supported post and media columns. Custom metadata sorting and filtering are disabled until field-specific query permissions and large-list performance are verified. Taxonomy filters use the term slug.
 - List editing for supported post and term fields, media alt text, and simple ACF values. Changes require permission on each object. WordPress Quick Edit remains available on native columns.
 - CSV export of explicitly selected rows. Exportable fields are selected per view.
+
+## Custom field permissions
+
+Custom metadata and ACF are denied by default, except editable attachment alt text on the Media list. A site-owned policy can opt in to specific fields through the `uamswp_admin_columns_allow_field` filter, which receives the current decision, screen, object ID, column and operation (`read`, `export`, or `write`). Allow only known fields for the appropriate users and operations. ACF requires an explicitly registered WordPress metadata key with a site-owned authorization policy, plus a supported top-level field in a group matching the post. The plugin does not register keys or expose them through REST. Generic metadata is not writable.
 
 ## Pilot limits
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use UAMSWeb\AdminColumns\Legacy;
+use UAMSWeb\AdminColumns\PostQuery;
 use UAMSWeb\AdminColumns\Values;
 use UAMSWeb\AdminColumns\Views;
 
@@ -55,6 +56,82 @@ final class ViewsTest extends WP_UnitTestCase
         self::assertFalse(Values::write('page', $post, $column, 'Wrong screen'));
         self::assertTrue(Values::write('post', $post, $column, 'After \\ edit'));
         self::assertSame('After \\ edit', get_post_field('post_title', $post));
+    }
+
+    public function test_password_protected_content_is_redacted_for_other_authors(): void
+    {
+        $owner = self::factory()->user->create(['role' => 'author']);
+        $reader = self::factory()->user->create(['role' => 'author']);
+        $post = self::factory()->post->create([
+            'post_author' => $owner,
+            'post_status' => 'publish',
+            'post_password' => 'fixture-password',
+            'post_content' => 'Private fixture body',
+            'post_excerpt' => 'Private fixture excerpt',
+        ]);
+
+        self::assertIsInt($post);
+        self::assertIsInt($reader);
+        self::assertIsInt($owner);
+        wp_set_current_user($reader);
+        self::assertNotNull(Values::object('post', $post));
+        foreach (['read', 'export'] as $operation) {
+            foreach (['content', 'excerpt'] as $source) {
+                self::assertSame('', Values::read('post', $post, ['kind' => 'builtin', 'source' => $source], $operation));
+            }
+        }
+        wp_set_current_user($owner);
+        self::assertSame('Private fixture body', Values::read('post', $post, ['kind' => 'builtin', 'source' => 'content']));
+    }
+
+    public function test_custom_field_policy_negotiates_permissions_per_operation(): void
+    {
+        $editor = self::factory()->user->create(['role' => 'editor']);
+        $post = self::factory()->post->create();
+        self::assertIsInt($editor);
+        self::assertIsInt($post);
+        wp_set_current_user($editor);
+        $column = ['kind' => 'meta', 'source' => 'audit_example'];
+        update_post_meta($post, 'audit_example', 'Synthetic value');
+
+        self::assertSame('', Values::read('post', $post, $column));
+        $allow = static fn (bool $allowed, string $screen, int $id, array $field, string $operation): bool => $operation === 'read';
+        add_filter('uamswp_admin_columns_allow_field', $allow, 10, 5);
+        try {
+            self::assertSame('Synthetic value', Values::read('post', $post, $column));
+            self::assertSame('', Values::read('post', $post, $column, 'export'));
+            self::assertNull(Values::editor('post', $post, $column));
+            self::assertSame('', PostQuery::sort_type('post', $column));
+            self::assertSame('', PostQuery::filter_type('post', $column));
+        } finally {
+            remove_filter('uamswp_admin_columns_allow_field', $allow);
+        }
+    }
+
+    public function test_import_skips_columns_with_an_unknown_access_policy(): void
+    {
+        $row = ['list_id' => 'unknown', 'list_key' => 'post', 'title' => 'Unknown access',
+            'columns' => serialize([['type' => 'title']]), 'settings' => '{'];
+        $result = Legacy::import([$row]);
+        self::assertSame(1, $result['skipped']);
+        self::assertSame(0, $result['imported']);
+        self::assertArrayNotHasKey('legacy-unknown', Views::all());
+    }
+
+    public function test_batch_validation_preserves_existing_rows_when_any_row_is_ineligible(): void
+    {
+        $actor = self::factory()->user->create(['role' => 'author']);
+        $other = self::factory()->user->create(['role' => 'author']);
+        $first = self::factory()->post->create(['post_author' => $actor, 'post_title' => 'First']);
+        $second = self::factory()->post->create(['post_author' => $other, 'post_title' => 'Second']);
+        self::assertIsInt($actor);
+        self::assertIsInt($first);
+        self::assertIsInt($second);
+        wp_set_current_user($actor);
+        $result = Values::write_batch('post', [$first, $second], ['kind' => 'native', 'source' => 'title'], 'Updated');
+        self::assertSame(['saved' => [], 'invalid' => [$second], 'failed' => []], $result);
+        self::assertSame('First', get_post_field('post_title', $first));
+        self::assertSame('Second', get_post_field('post_title', $second));
     }
 
     public function test_views_are_saved_per_site(): void

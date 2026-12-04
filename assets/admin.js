@@ -95,6 +95,7 @@
             nonce: tools.dataset.nonce,
             screen: tools.dataset.screen,
             view: tools.dataset.view,
+            revision: tools.dataset.revision,
             column,
             ids: selected.join(','),
             bulk: bulk ? '1' : '0',
@@ -163,7 +164,8 @@
                         return;
                     }
 
-                    status.textContent = result.message;
+                    const failed = result.failed.length ? ' (' + result.failed.join(', ') + ')' : '';
+                    status.textContent = result.message + failed;
                     if (result.saved.length > 0) {
                         dialog.addEventListener('close', () => window.location.reload(), { once: true });
                         return;

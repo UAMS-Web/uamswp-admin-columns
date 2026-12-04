@@ -41,6 +41,7 @@ final class Views
     public static function clean(array $input): array
     {
         $columns = [];
+        $ids = [];
         foreach (array_slice((array) ($input['columns'] ?? []), 0, 70) as $column) {
             if (! is_array($column)) {
                 continue;
@@ -52,9 +53,16 @@ final class Views
                 continue;
             }
 
+            $id = self::text($column['id'] ?? '');
+            if (! preg_match('/^[a-z0-9-]{16,64}$/D', $id) || isset($ids[$id])) {
+                $id = wp_generate_uuid4();
+            }
+            $ids[$id] = true;
+
             $width = min(1000, absint($column['width'] ?? 0));
             $unit = ($column['unit'] ?? '') === '%' ? '%' : 'px';
             $columns[] = [
+                'id' => $id,
                 'kind' => $kind,
                 'source' => $source,
                 'label' => self::text($column['label'] ?? ''),

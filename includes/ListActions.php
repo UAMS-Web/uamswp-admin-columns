@@ -26,7 +26,16 @@ final class ListActions
         $view = sanitize_key(Views::text($input['view'] ?? ''));
         $field = sanitize_key(Views::text($input['column'] ?? ''));
         $ids = self::ids(Views::text($input['ids'] ?? ''));
-        $columns = self::columns($screen, $view);
+        $layout = self::layout($screen, $view);
+        if ($layout === null) {
+            wp_send_json_error(['message' => __('This view is unavailable.', 'uamswp-admin-columns')], 403);
+        }
+
+        if (! hash_equals(ListScreen::revision($layout), Views::text($input['revision'] ?? ''))) {
+            wp_send_json_error(['message' => __('This view changed. Reload the page before editing.', 'uamswp-admin-columns')], 409);
+        }
+
+        $columns = ListScreen::column_map($view, $layout['columns']);
         $column = $columns[$field] ?? null;
         $bulk = ($input['bulk'] ?? '') === '1';
 
@@ -63,20 +72,18 @@ final class ListActions
             }
         }
 
-        $saved = [];
-        foreach ($ids as $id) {
-            if (Values::write($screen, $id, $column, $value)) {
-                $saved[] = $id;
-            }
+        $result = Values::write_batch($screen, $ids, $column, $value);
+        if ($result['invalid'] !== []) {
+            wp_send_json_error(['message' => __('Nothing was saved. The value was not accepted for every selected row.', 'uamswp-admin-columns')], 422);
         }
 
         $message = sprintf(
             /* translators: 1: number of rows saved, 2: number of rows selected. */
             __('Saved %1$d of %2$d rows.', 'uamswp-admin-columns'),
-            count($saved),
+            count($result['saved']),
             count($ids)
         );
-        wp_send_json_success(['saved' => $saved, 'total' => count($ids), 'message' => $message]);
+        wp_send_json_success(['saved' => $result['saved'], 'failed' => $result['failed'], 'total' => count($ids), 'message' => $message]);
     }
 
     public static function export(): void
@@ -88,7 +95,16 @@ final class ListActions
         $screen = sanitize_key(Views::text($input['screen'] ?? ''));
         $view = sanitize_key(Views::text($input['view'] ?? ''));
         $ids = self::ids(Views::text($input['ids'] ?? ''));
-        $columns = array_filter(self::columns($screen, $view), static fn (array $column): bool => $column['export']);
+        $layout = self::layout($screen, $view);
+        if ($layout === null) {
+            wp_die(esc_html__('This view is unavailable.', 'uamswp-admin-columns'), '', ['response' => 403]);
+        }
+
+        if (! hash_equals(ListScreen::revision($layout), Views::text($input['revision'] ?? ''))) {
+            wp_die(esc_html__('This view changed. Reload the page before exporting.', 'uamswp-admin-columns'), '', ['response' => 409]);
+        }
+
+        $columns = array_filter(ListScreen::column_map($view, $layout['columns']), static fn (array $column): bool => $column['export']);
         if ($columns === [] || $ids === []) {
             wp_die(esc_html__('Choose a view with export columns and select rows to export.', 'uamswp-admin-columns'), '', ['response' => 400]);
         }
@@ -107,7 +123,7 @@ final class ListActions
                 continue;
             }
 
-            $values = array_map(static fn (array $column): string => self::csv_value(Values::read($screen, $id, $column)), $columns);
+            $values = array_map(static fn (array $column): string => self::csv_value(Values::read($screen, $id, $column, 'export')), $columns);
             fputcsv($output, $values, ',', '"', '');
         }
 
@@ -145,15 +161,13 @@ final class ListActions
         return array_values(array_unique($result));
     }
 
-    /** @return array<string, array<string, mixed>> */
-    private static function columns(string $screen, string $view): array
+    /** @return array<string, mixed>|null */
+    private static function layout(string $screen, string $view): ?array
     {
         if ($screen === '' || ! isset(Screens::choices()[$screen]) || ! Screens::can_view($screen) || ListScreen::legacy_active()) {
-            return [];
+            return null;
         }
 
-        $layout = Views::for_screen($screen)[$view] ?? null;
-
-        return $layout !== null ? ListScreen::column_map($view, $layout['columns']) : [];
+        return Views::for_screen($screen)[$view] ?? null;
     }
 }

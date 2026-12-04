@@ -74,7 +74,12 @@ final class Legacy
             }
 
             $original = self::decode($row['columns']);
-            $settings = self::decode($row['settings']);
+            $settings = self::decode_checked($row['settings']);
+            if ($settings === null || ! self::access_is_known($settings)) {
+                $skipped++;
+
+                continue;
+            }
             $columns = [];
             foreach ($original as $column) {
                 if (is_array($column)) {
@@ -109,8 +114,14 @@ final class Legacy
     /** @return array<array-key, mixed> */
     public static function decode(?string $value): array
     {
+        return self::decode_checked($value) ?? [];
+    }
+
+    /** @return array<array-key, mixed>|null */
+    private static function decode_checked(?string $value): ?array
+    {
         if ($value === null || $value === '') {
-            return [];
+            return null;
         }
 
         $decoded = json_decode($value, true);
@@ -119,13 +130,55 @@ final class Legacy
         }
 
         if (! str_starts_with($value, 'a:')) {
-            return [];
+            return null;
         }
 
         // Legacy data uses PHP arrays. Never allow stored objects to be created.
         $decoded = @unserialize($value, ['allowed_classes' => false]); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 
-        return is_array($decoded) ? $decoded : [];
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    /** @param array<array-key, mixed> $settings */
+    public static function access_is_known(array $settings): bool
+    {
+        $hasRoles = array_key_exists('roles', $settings);
+        $hasUsers = array_key_exists('users', $settings);
+        if (! $hasRoles && ! $hasUsers) {
+            return false;
+        }
+
+        $roles = $hasRoles ? self::access_list($settings['roles']) : [];
+        $users = $hasUsers ? self::access_list($settings['users']) : [];
+        if ($roles === null || $users === null) {
+            return false;
+        }
+
+        foreach ($roles as $role) {
+            if (! is_string($role) || ! preg_match('/^[a-z0-9_-]+$/D', trim($role))) {
+                return false;
+            }
+        }
+
+        foreach ($users as $user) {
+            if ((! is_string($user) && ! is_int($user))
+                || filter_var(trim((string) $user), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                return false;
+            }
+        }
+
+        // A shared view must explicitly declare both lists empty.
+        return $roles !== [] || $users !== [] || ($hasRoles && $hasUsers);
+    }
+
+    /** @return list<mixed>|null */
+    private static function access_list(mixed $value): ?array
+    {
+        if (is_string($value)) {
+            return trim($value) === '' ? [] : explode(',', $value);
+        }
+
+        return is_array($value) && array_is_list($value) ? $value : null;
     }
 
     /**
