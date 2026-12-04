@@ -356,3 +356,73 @@ it('shows existing view settings and escapes configured display labels', functio
     );
     expect(str_contains($markup, 'No views are saved on this site.'))->toBeFalse();
 });
+
+it('saves only a normalized view and deletes only the selected existing view', function (string $intent, bool $saved, string $notice): void {
+    when('current_user_can')->justReturn(true);
+    when('admin_url')->returnArg();
+    $original = Views::clean(['screen' => 'post', 'title' => 'Original']);
+    when('get_option')->justReturn(['fixture' => $original, 'retained' => $original]);
+    $request = [
+        'intent' => $intent, 'view' => 'fixture', 'screen' => 'post', 'title' => 'Updated',
+        'columns' => [['id' => '11111111-1111-4111-8111-111111111111', 'kind' => 'native', 'source' => 'title']],
+    ];
+    $expected = $intent === 'save'
+        ? ['fixture' => Views::clean($request), 'retained' => $original]
+        : ['retained' => $original];
+    expectFunction('check_admin_referer')->once()->with(Settings::ACTION);
+    expectFunction('update_option')->once()->with(Views::OPTION, $expected, false)->andReturn($saved);
+    $args = ['page' => Settings::PAGE, 'uams_notice' => $notice] + ($intent === 'save' ? ['view' => 'fixture'] : []);
+    expectFunction('add_query_arg')->once()->with($args, 'options-general.php')->andReturn('/fixture-settings');
+    expectFunction('wp_safe_redirect')->once()->with('/fixture-settings')->andThrow(new DomainException('Redirect captured'));
+    $old = $_POST;
+    $_POST = $request;
+    try {
+        expect(static fn () => Settings::handle_save())->toThrow(DomainException::class, 'Redirect captured');
+    } finally {
+        $_POST = $old;
+    }
+})->with([
+    'save succeeded' => ['save', true, 'saved'],
+    'save failed' => ['save', false, 'error'],
+    'delete succeeded' => ['delete', true, 'deleted'],
+    'delete failed' => ['delete', false, 'error'],
+]);
+
+it('does not attach the list view to the media grid', function (): void {
+    when('current_user_can')->justReturn(true);
+    when('get_option')->justReturn(['fixture' => ['screen' => 'wp-media', 'roles' => [], 'users' => [], 'columns' => []]]);
+    when('get_user_option')->justReturn('grid');
+    expectAction('admin_notices')->never();
+    $old = $_GET;
+    $_GET = [ListScreen::VIEW => 'fixture'];
+    try {
+        ListScreen::register(new WP_Screen(base: 'upload', id: 'upload', post_type: 'attachment'));
+    } finally {
+        $_GET = $old;
+    }
+});
+
+it('attaches media, user, and taxonomy hooks to their own lists', function (string $base, string $screen, string $hook): void {
+    when('current_user_can')->justReturn(true);
+    when('get_taxonomy')->justReturn((object) ['cap' => (object) ['manage_terms' => 'manage_categories']]);
+    when('get_option')->justReturn(['fixture' => ['screen' => $screen, 'roles' => [], 'users' => [], 'columns' => []]]);
+    if ($base === 'upload') {
+        expectAction($hook)->once();
+        expectAction('pre_get_posts')->once();
+    } else {
+        expectFilter($hook)->once();
+        expectAction('pre_get_posts')->never();
+    }
+
+    $old = $_GET;
+    $_GET = [ListScreen::VIEW => 'fixture', 'mode' => 'list'];
+    try {
+        ListScreen::register(new WP_Screen(base: $base, id: $base, taxonomy: 'category'));
+    } finally {
+        $_GET = $old;
+    }
+})->with([
+    'media' => ['upload', 'wp-media', 'manage_media_custom_column'],
+    'users' => ['users', 'wp-users', 'manage_users_custom_column'],
+    'taxonomy' => ['edit-tags', 'wp-taxonomy_category', 'manage_category_custom_column'],
+]);

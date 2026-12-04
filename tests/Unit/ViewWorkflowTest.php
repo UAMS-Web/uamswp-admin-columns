@@ -213,3 +213,148 @@ it('maps WordPress screens to the correct content types', function (): void {
         ->and(Screens::type('wp-media'))->toBe('attachment')
         ->and(Screens::type('page'))->toBe('page');
 });
+
+it('reads only the local legacy table and distinguishes missing data from a read error', function (): void {
+    if (! defined('ARRAY_A')) {
+        define('ARRAY_A', 'ARRAY_A');
+    }
+
+    global $wpdb;
+    $original = $wpdb;
+    $fixture = new class
+    {
+        public string $prefix = 'fixture_';
+
+        public string $last_error = '';
+
+        public bool $exists = true;
+
+        /** @var array<array-key, mixed>|null */
+        public ?array $rows = [];
+
+        public function esc_like(string $value): string
+        {
+            expect($value)->toBe('fixture_admin_columns');
+
+            return 'escaped-table';
+        }
+
+        public function prepare(string $query, string $table): string
+        {
+            if ($query === 'SHOW TABLES LIKE %s') {
+                expect($table)->toBe('escaped-table');
+
+                return 'find-table';
+            }
+
+            expect($query)->toBe('SELECT list_id, list_key, title, columns, settings FROM %i ORDER BY id')
+                ->and($table)->toBe('fixture_admin_columns');
+
+            return 'read-table';
+        }
+
+        public function get_var(string $query): ?string
+        {
+            expect($query)->toBe('find-table');
+
+            return $this->exists ? 'fixture_admin_columns' : null;
+        }
+
+        /** @return array<array-key, mixed>|null */
+        public function get_results(string $query, string $output): ?array
+        {
+            expect($query)->toBe('read-table')->and($output)->toBe(ARRAY_A);
+
+            return $this->rows;
+        }
+    };
+    $wpdb = $fixture;
+    try {
+        $fixture->exists = false;
+        expect(Legacy::rows())->toBe([]);
+        $fixture->exists = true;
+        $fixture->last_error = 'Fixture read failure';
+        expect(Legacy::rows())->toBeNull();
+        $fixture->last_error = '';
+        $fixture->rows = null;
+        expect(Legacy::rows())->toBeNull();
+        $fixture->rows = [
+            ['list_id' => 12, 'list_key' => 'page', 'title' => 'Fixture', 'columns' => '[]', 'settings' => '{}'],
+            [],
+            'not an array',
+        ];
+        expect(Legacy::rows())->toBe([
+            ['list_id' => '12', 'list_key' => 'page', 'title' => 'Fixture', 'columns' => '[]', 'settings' => '{}'],
+            ['list_id' => '', 'list_key' => '', 'title' => '', 'columns' => '', 'settings' => ''],
+        ]);
+    } finally {
+        $wpdb = $original;
+    }
+});
+
+it('preserves legacy built-in mappings and exposes the documented native sort keys', function (): void {
+    $columns = [
+        'column-postid' => 'id', 'column-termid' => 'id', 'column-title_raw' => 'title',
+        'column-slug' => 'slug', 'column-status' => 'status', 'column-modified' => 'modified',
+        'Modified' => 'modified', 'column-date_published' => 'date', 'column-excerpt' => 'excerpt',
+        'column-content' => 'content', 'column-permalink' => 'permalink', 'column-order' => 'menu_order',
+        'column-parent' => 'parent', 'column-term_parent' => 'parent', 'column-author_name' => 'author',
+        'column-featured_image' => 'featured_image', 'featured_image' => 'featured_image',
+        'column-image' => 'image', 'provider_post_thumbs' => 'featured_image', 'column-file_size' => 'file_size',
+        'column-dimensions' => 'dimensions', 'column-full_path' => 'file', 'column-caption' => 'excerpt',
+        'column-page_template' => 'page_template',
+    ];
+    foreach ($columns as $legacy => $source) {
+        expect(Legacy::column(['type' => $legacy]))->toMatchArray(['kind' => 'builtin', 'source' => $source]);
+    }
+    expect(Legacy::column(['type' => 'column-nickname']))->toMatchArray(['kind' => 'meta', 'source' => 'nickname']);
+    foreach (['title' => 'title', 'date' => 'date', 'modified' => 'modified', 'id' => 'ID', 'author' => 'author', 'slug' => 'name', 'parent' => 'parent', 'menu_order' => 'menu_order'] as $source => $method) {
+        expect(PostQuery::sort_type('post', ['kind' => 'builtin', 'source' => $source]))->toBe($method);
+    }
+});
+
+it('adds title and status restrictions only to the query that requested them', function (string $filter, string $clause, string $term): void {
+    $query = new WP_Query;
+    $unrelated = new WP_Query;
+    $handler = new PostQuery('post', ['fixture' => ['kind' => 'native', 'source' => $filter, 'filter' => true]]);
+    global $wpdb;
+    $original = $wpdb;
+    $wpdb = new class($clause, $term)
+    {
+        public string $posts = 'fixture_posts';
+
+        public function __construct(private readonly string $clause, private readonly string $term) {}
+
+        public function esc_like(string $value): string
+        {
+            expect($value)->toBe('fixture');
+
+            return 'escaped fixture';
+        }
+
+        public function prepare(string $query, string $table, string $value): string
+        {
+            expect($query)->toBe($this->clause)->and($table)->toBe('fixture_posts')->and($value)->toBe($this->term);
+
+            return ' AND prepared condition';
+        }
+    };
+
+    expectFunction('add_filter')->once()->with('posts_where', Mockery::on(static function (Closure $callback) use ($query, $unrelated): bool {
+        expect($callback('WHERE 1=1', $query))->toBe('WHERE 1=1 AND prepared condition')
+            ->and($callback('WHERE 1=1', $unrelated))->toBe('WHERE 1=1');
+
+        return true;
+    }), 10, 2);
+    $old = $_GET;
+    $_GET = [PostQuery::FIELD => 'fixture', PostQuery::VALUE => 'fixture'];
+    try {
+        $handler->apply($query);
+    } finally {
+        $_GET = $old;
+        $wpdb = $original;
+    }
+})->with([
+    'title' => ['title', ' AND %i.post_title LIKE %s', '%escaped fixture%'],
+    'status' => ['status', ' AND %i.post_status = %s', 'fixture'],
+]);

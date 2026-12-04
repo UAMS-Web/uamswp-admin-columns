@@ -293,3 +293,103 @@ it('displays a multiple ACF choice without offering a single-value editor', func
         ->and(Values::editor('post', 11, $column))->toBeNull()
         ->and(Values::read('post', 11, ['kind' => 'acf', 'source' => 'fixture_choices']))->toBe('');
 });
+
+final class WP_User
+{
+    public int $ID = 11;
+
+    public string $user_login = 'fixture';
+
+    public string $first_name = 'Sample';
+
+    public string $last_name = 'Person';
+
+    public string $display_name = 'Fixture account';
+
+    public string $user_email = 'fixture@example.org';
+
+    /** @var list<string> */
+    public array $roles = ['editor', 'author'];
+}
+
+final class WP_Term
+{
+    public string $taxonomy = 'category';
+
+    public string $name = 'Example term';
+
+    public string $slug = 'example';
+
+    public string $description = 'Term description';
+
+    public int $parent = 12;
+
+    public int $count = 4;
+}
+
+it('displays the permitted user fields and enforces current-site membership', function (): void {
+    $user = new WP_User;
+    when('get_userdata')->justReturn($user);
+    when('is_multisite')->justReturn(false);
+    when('count_user_posts')->justReturn(7);
+    foreach (['username' => 'fixture', 'name' => 'Sample Person', 'email' => 'fixture@example.org', 'role' => 'editor, author', 'posts' => '7', 'unsupported' => ''] as $source => $expected) {
+        expect(Values::read('wp-users', 11, ['kind' => 'builtin', 'source' => $source]))->toBe($expected);
+    }
+    $user->first_name = '';
+    $user->last_name = '';
+    $name = ['kind' => 'native', 'source' => 'name'];
+    expect(Values::read('wp-users', 11, $name))->toBe('Fixture account')
+        ->and(Values::editor('wp-users', 11, $name))->toBeNull();
+
+    when('is_multisite')->justReturn(true);
+    when('is_user_member_of_blog')->justReturn(false);
+    expect(Values::read('wp-users', 11, $name, 'export'))->toBe('');
+    when('is_user_member_of_blog')->justReturn(true);
+    expect(Values::read('wp-users', 11, $name))->toBe('Fixture account');
+    when('current_user_can')->justReturn(false);
+    expect(Values::read('wp-users', 11, $name))->toBe('');
+});
+
+it('reads term values in their own taxonomy and applies only supported term edits', function (): void {
+    $term = new WP_Term;
+    $parent = new WP_Term;
+    $parent->name = 'Parent term';
+    when('get_term')->alias(static fn (int $id): ?WP_Term => match ($id) {
+        11 => $term, 12 => $parent, default => null
+    });
+    when('get_taxonomy')->justReturn((object) ['cap' => (object) ['manage_terms' => 'manage_categories']]);
+    when('sanitize_textarea_field')->returnArg();
+    $screen = 'wp-taxonomy_category';
+    foreach (['name' => 'Example term', 'title' => 'Example term', 'slug' => 'example', 'description' => 'Term description', 'parent' => 'Parent term', 'posts' => '4', 'unsupported' => ''] as $source => $expected) {
+        expect(Values::read($screen, 11, ['kind' => 'native', 'source' => $source]))->toBe($expected);
+    }
+    expect(Values::read('wp-taxonomy_other', 11, ['kind' => 'native', 'source' => 'name']))->toBe('');
+    $term->parent = 0;
+    expect(Values::read($screen, 11, ['kind' => 'native', 'source' => 'parent']))->toBe('');
+    expectFunction('wp_update_term')->once()->with(11, 'category', ['name' => 'Changed'])->andReturn(['term_id' => 11, 'term_taxonomy_id' => 1]);
+    expectFunction('wp_update_term')->once()->with(11, 'category', ['slug' => 'changed'])->andReturn(['term_id' => 11, 'term_taxonomy_id' => 1]);
+    expectFunction('wp_update_term')->once()->with(11, 'category', ['description' => 'Changed'])->andReturn(new stdClass);
+    expect(Values::write($screen, 11, ['kind' => 'native', 'source' => 'name'], 'Changed'))->toBeTrue()
+        ->and(Values::write($screen, 11, ['kind' => 'native', 'source' => 'slug'], 'changed'))->toBeTrue()
+        ->and(Values::write($screen, 11, ['kind' => 'native', 'source' => 'description'], 'Changed'))->toBeFalse();
+});
+
+it('displays ACF yes or no and uses the same choices for editing', function (): void {
+    when('__')->returnArg();
+    $column = ['kind' => 'acf', 'source' => 'field_fixture'];
+    $field = ['key' => 'field_fixture', 'label' => 'Sample flag', 'name' => 'fixture_flag', 'type' => 'true_false'];
+    when('acf_get_field')->justReturn($field);
+    when('acf_get_field_groups')->justReturn([['key' => 'group_fixture']]);
+    when('acf_get_fields')->justReturn([$field]);
+    when('registered_meta_key_exists')->justReturn(true);
+    when('is_protected_meta')->justReturn(false);
+    when('apply_filters')->justReturn(true);
+    when('get_field')->justReturn('1');
+    expect(Values::read('post', 11, $column))->toBe('Yes');
+    when('get_field')->justReturn('0');
+    expect(Values::read('post', 11, $column))->toBe('No')
+        ->and(Values::editor('post', 11, $column))->toBe(['type' => 'true_false', 'value' => '0', 'choices' => ['0' => 'No', '1' => 'Yes']])
+        ->and(Values::label($column + ['label' => '']))->toBe('Sample flag');
+    when('get_field')->justReturn('');
+    expect(Values::read('post', 11, $column))->toBe('');
+});
