@@ -1,4 +1,4 @@
-Written against the unreleased `main` branch.
+Written against v0.2.0.
 
 A plugin made from the template is public by default, where GitHub Actions minutes are free. A plugin that must be private keeps `.github/workflows/ci.yml`, which reads the organization variable `RUN_REMOTE_CI`: unless the value is `true`, a private repository starts no runner for the chain, and the same checks run on a developer's machine instead, because private repositories pay for Actions minutes.
 

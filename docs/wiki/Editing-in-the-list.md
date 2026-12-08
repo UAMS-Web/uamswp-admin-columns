@@ -1,4 +1,4 @@
-Written against the unreleased `main` branch.
+Written against v0.2.0.
 
 A column can be edited without opening the item when its **Edit in list** switch is on (single rows) or its **Bulk edit** switch is on (several rows at once), and the field supports it.
 
