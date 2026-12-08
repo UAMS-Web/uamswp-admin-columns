@@ -94,6 +94,15 @@ require_once $wpPhpunit.'/includes/functions.php';
  * depends on another plugin requires that one first, in the same closure.
  */
 tests_add_filter('muplugins_loaded', static function (): void {
+    $acf = getenv('WP_TESTS_ACF_FILE');
+    if (is_string($acf) && $acf !== '') {
+        if (! is_readable($acf)) {
+            throw new RuntimeException('WP_TESTS_ACF_FILE did not point to a readable ACF plugin file.');
+        }
+
+        require $acf;
+    }
+
     require dirname(__DIR__, 2).'/uamswp-admin-columns.php';
 });
 

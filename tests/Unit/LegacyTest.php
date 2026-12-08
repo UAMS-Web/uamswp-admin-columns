@@ -13,6 +13,7 @@ beforeEach(function (): void {
     when('sanitize_text_field')->alias(static fn (string $text): string => trim(strip_tags($text)));
     when('sanitize_key')->alias(static fn (string $text): string => preg_replace('/[^a-z0-9_\-]/', '', strtolower($text)) ?? '');
     when('absint')->alias(static fn (mixed $number): int => abs((int) $number));
+    when('wp_generate_uuid4')->justReturn('22222222-2222-4222-8222-222222222222');
 });
 
 it('reads both storage formats and keeps false-like custom field values and flags distinct', function (): void {
@@ -76,4 +77,28 @@ it('deduplicates valid row selections and rejects malformed or oversized ones', 
 it('does not instantiate classes stored in legacy column data', function (): void {
     $value = Legacy::decode(serialize([new stdClass]));
     expect($value[0])->toBeInstanceOf(__PHP_Incomplete_Class::class);
+});
+
+it('keeps column identities independent of presentation order and changes the view revision', function (): void {
+    $view = [
+        'columns' => [
+            ['id' => '11111111-1111-4111-8111-111111111111', 'kind' => 'native', 'source' => 'title'],
+            ['id' => '22222222-2222-4222-8222-222222222222', 'kind' => 'native', 'source' => 'slug'],
+        ],
+    ];
+    $reordered = ['columns' => array_reverse($view['columns'])];
+    $expected = ListScreen::column_map('example', $view['columns']);
+    $actual = ListScreen::column_map('example', $reordered['columns']);
+    expect(array_reverse($expected, true))->toBe($actual)
+        ->and(ListScreen::revision($view))->not->toBe(ListScreen::revision($reordered));
+});
+
+it('requires known access settings and intentional sharing for legacy views', function (): void {
+    expect(Legacy::access_is_known([]))->toBeFalse()
+        ->and(Legacy::access_is_known(['roles' => null]))->toBeFalse()
+        ->and(Legacy::access_is_known(['roles' => ['administrator' => true]]))->toBeFalse()
+        ->and(Legacy::access_is_known(['users' => ['not an ID']]))->toBeFalse()
+        ->and(Legacy::access_is_known(['roles' => []]))->toBeFalse()
+        ->and(Legacy::access_is_known(['roles' => [], 'users' => []]))->toBeTrue()
+        ->and(Legacy::access_is_known(['roles' => ['editor']]))->toBeTrue();
 });

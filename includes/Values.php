@@ -14,6 +14,8 @@ final class Values
 {
     private const SIMPLE_ACF = ['text', 'textarea', 'number', 'range', 'email', 'url', 'true_false', 'select', 'radio', 'button_group'];
 
+    private const DISPLAY_ACF = ['checkbox', 'image', 'file', 'gallery', 'relationship', 'post_object', 'taxonomy', 'google_map', 'link'];
+
     /** @return array<string, string> */
     public static function builtins(): array
     {
@@ -131,7 +133,7 @@ final class Values
     /**
      * @param  array<string, mixed>  $column
      */
-    public static function read(string $screen, int $id, array $column): string
+    public static function read(string $screen, int $id, array $column, string $operation = 'read'): string
     {
         $object = self::object($screen, $id);
         if ($object === null) {
@@ -139,6 +141,11 @@ final class Values
         }
 
         if ($column['kind'] === 'native' || $column['kind'] === 'builtin') {
+            if ($object instanceof WP_Post && in_array($column['source'], ['content', 'excerpt'], true)
+                && ! self::can_edit($screen, $id) && post_password_required($object)) {
+                return '';
+            }
+
             return self::native_value($object, $id, $column['source']);
         }
 
@@ -148,7 +155,7 @@ final class Values
             return is_array($terms) ? implode(', ', wp_list_pluck($terms, 'name')) : '';
         }
 
-        if (! self::can_edit($screen, $id) || self::meta_key($column) === '') {
+        if (! self::field_access($screen, $id, $column, $operation)) {
             return '';
         }
 
@@ -173,7 +180,7 @@ final class Values
         }
 
         $image = match (true) {
-            $column['kind'] === 'acf' && self::can_edit($screen, $id) && (self::field($column)['type'] ?? '') === 'image' => absint(self::acf_raw($screen, $id, $column)),
+            $column['kind'] === 'acf' && self::field_access($screen, $id, $column, 'read') && (self::field($column)['type'] ?? '') === 'image' => absint(self::acf_raw($screen, $id, $column)),
             $column['kind'] === 'builtin' && $object instanceof WP_Post && $column['source'] === 'featured_image' => (int) get_post_thumbnail_id($id),
             $column['kind'] === 'builtin' && $screen === 'wp-media' && $column['source'] === 'image' => $id,
             default => 0,
@@ -182,6 +189,64 @@ final class Values
         return $image > 0 && current_user_can('read_post', $image)
             ? wp_get_attachment_image($image, [60, 60])
             : '';
+    }
+
+    /**
+     * A saved view describes presentation, not authority over object metadata.
+     *
+     * @param  array<string, mixed>  $column
+     */
+    private static function field_access(string $screen, int $id, array $column, string $operation): bool
+    {
+        if (! self::can_edit($screen, $id)) {
+            return false;
+        }
+
+        $kind = Screens::kind($screen);
+        $key = self::meta_key($column);
+        if ($key === '') {
+            return false;
+        }
+
+        // WordPress exposes attachment alt text to editors on its own media screen.
+        if ($column['kind'] === 'meta' && $screen === 'wp-media' && $key === '_wp_attachment_image_alt') {
+            return apply_filters('uamswp_admin_columns_allow_field', true, $screen, $id, $column, $operation) === true;
+        }
+
+        if ($operation === 'write' && $column['kind'] !== 'acf') {
+            return false;
+        }
+
+        if (is_protected_meta($key, $kind) || ! current_user_can('edit_'.$kind.'_meta', $id, $key)
+            || apply_filters('uamswp_admin_columns_allow_field', false, $screen, $id, $column, $operation) !== true) {
+            return false;
+        }
+
+        if ($column['kind'] !== 'acf') {
+            return $column['kind'] === 'meta';
+        }
+
+        // Limit to top-level fields in groups that actually appear on this post.
+        if ($kind !== 'post' || ! str_starts_with($column['source'], 'field_')
+            || (! registered_meta_key_exists('post', $key, Screens::type($screen)) && ! registered_meta_key_exists('post', $key))
+            || ! function_exists('acf_get_field_groups') || ! function_exists('acf_get_fields')) {
+            return false;
+        }
+
+        $field = self::field($column);
+        if ($field === null || ! in_array($field['type'] ?? '', [...self::SIMPLE_ACF, ...self::DISPLAY_ACF], true)) {
+            return false;
+        }
+
+        foreach (acf_get_field_groups(['post_id' => $id]) as $group) {
+            foreach (acf_get_fields($group) ?: [] as $candidate) {
+                if (($candidate['key'] ?? '') === $column['source']) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static function native_value(WP_Post|WP_User|WP_Term $object, int $id, string $source): string
@@ -340,7 +405,7 @@ final class Values
         $kind = $column['kind'];
         $field = self::field($column);
 
-        if ($kind === 'acf' && self::meta_key($column) !== '' && $field !== null
+        if ($kind === 'acf' && self::field_access($screen, $id, $column, 'write') && $field !== null
             && in_array($field['type'], self::SIMPLE_ACF, true) && empty($field['multiple'])) {
             $value = self::acf_raw($screen, $id, $column);
             $choices = (array) ($field['choices'] ?? []);
@@ -354,11 +419,11 @@ final class Values
         if ($kind === 'meta') {
             $key = self::meta_key($column);
             // Arbitrary metadata can have plugin-specific validation or side effects.
-            if ($key !== '_wp_attachment_image_alt' || $screen !== 'wp-media') {
+            if ($key !== '_wp_attachment_image_alt' || ! self::field_access($screen, $id, $column, 'write')) {
                 return null;
             }
 
-            return ['type' => 'text', 'value' => self::read($screen, $id, $column), 'choices' => []];
+            return ['type' => 'text', 'value' => self::as_text(get_post_meta($id, $key, true)), 'choices' => []];
         }
 
         $source = $column['source'];
@@ -384,15 +449,54 @@ final class Values
      */
     public static function write(string $screen, int $id, array $column, string $value): bool
     {
+        return self::write_batch($screen, [$id], $column, $value)['saved'] === [$id];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @param  array<string, mixed>  $column
+     * @return array{saved: list<int>, invalid: list<int>, failed: list<int>}
+     */
+    public static function write_batch(string $screen, array $ids, array $column, string $value): array
+    {
+        $prepared = $invalid = $saved = $failed = [];
+        foreach ($ids as $id) {
+            $candidate = self::prepare_write($screen, $id, $column, $value);
+            if ($candidate === null) {
+                $invalid[] = $id;
+            } else {
+                $prepared[$id] = $candidate;
+            }
+        }
+
+        if ($invalid !== []) {
+            return ['saved' => [], 'invalid' => $invalid, 'failed' => []];
+        }
+
+        foreach ($prepared as $id => $candidate) {
+            if (self::editor($screen, $id, $column) === null
+                || ! self::persist($screen, $id, $column, $candidate['value'], $candidate['previous'])) {
+                $failed[] = $id;
+            } else {
+                $saved[] = $id;
+            }
+        }
+
+        return ['saved' => $saved, 'invalid' => [], 'failed' => $failed];
+    }
+
+    /**
+     * @param  array<string, mixed>  $column
+     * @return array{value: string, previous: string}|null
+     */
+    private static function prepare_write(string $screen, int $id, array $column, string $value): ?array
+    {
         $editor = self::editor($screen, $id, $column);
         if ($editor === null) {
-            return false;
+            return null;
         }
 
-        if ($editor['choices'] !== [] && ! array_key_exists($value, $editor['choices'])) {
-            return false;
-        }
-
+        $input = $value;
         $value = match ($editor['type']) {
             'textarea' => sanitize_textarea_field($value),
             'url' => esc_url_raw($value, ['http', 'https']),
@@ -400,33 +504,48 @@ final class Values
             default => sanitize_text_field($value),
         };
 
-        if (in_array($editor['type'], ['number', 'range'], true) && $value !== '' && ! is_numeric($value)) {
-            return false;
+        if (($editor['choices'] !== [] && ! array_key_exists($value, $editor['choices']))
+            || (in_array($editor['type'], ['url', 'email'], true) && trim($input) !== '' && $value === '')
+            || (in_array($editor['type'], ['number', 'range'], true) && $value !== '' && ! is_numeric($value))) {
+            return null;
         }
 
-        if ($column['kind'] === 'acf' && function_exists('update_field')) {
+        if (in_array($column['kind'], ['builtin', 'native'], true) && $column['source'] === 'menu_order'
+            && filter_var($value, FILTER_VALIDATE_INT) === false) {
+            return null;
+        }
+
+        if ($column['kind'] === 'acf') {
             $field = self::field($column);
-            if (! empty($field['required']) && $value === '') {
-                return false;
+            if ($field === null || ! function_exists('update_field') || ! function_exists('acf_validate_value')
+                || (! empty($field['required']) && $value === '')) {
+                return null;
             }
 
-            if ($value !== '' && in_array($editor['type'], ['number', 'range'], true)) {
-                if ((is_numeric($field['min'] ?? '') && (float) $value < (float) $field['min'])
-                    || (is_numeric($field['max'] ?? '') && (float) $value > (float) $field['max'])) {
-                    return false;
-                }
+            if ($value !== '' && in_array($editor['type'], ['number', 'range'], true)
+                && ((is_numeric($field['min'] ?? '') && (float) $value < (float) $field['min'])
+                    || (is_numeric($field['max'] ?? '') && (float) $value > (float) $field['max']))) {
+                return null;
             }
 
-            // Run ACF and site-specific validation before updating the value.
-            if (! function_exists('acf_validate_value') || ! acf_validate_value($value, $field, $column['source'])) {
-                return false;
+            if (! acf_validate_value($value, $field, $column['source'])) {
+                return null;
             }
+        }
 
-            return $editor['value'] === $value || (bool) update_field($column['source'], $value, self::selector($screen, $id));
+        return ['value' => $value, 'previous' => $editor['value']];
+    }
+
+    /** @param array<string, mixed> $column */
+    private static function persist(string $screen, int $id, array $column, string $value, string $previous): bool
+    {
+        if ($column['kind'] === 'acf') {
+            return function_exists('update_field')
+                && ($previous === $value || (bool) update_field($column['source'], $value, self::selector($screen, $id)));
         }
 
         if ($column['kind'] === 'meta') {
-            return $editor['value'] === $value || (bool) update_post_meta($id, '_wp_attachment_image_alt', wp_slash($value));
+            return $previous === $value || (bool) update_post_meta($id, '_wp_attachment_image_alt', wp_slash($value));
         }
 
         $source = $column['source'];
@@ -450,6 +569,6 @@ final class Values
             default => null,
         };
 
-        return is_int($updated);
+        return $updated === $id;
     }
 }

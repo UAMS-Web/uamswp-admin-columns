@@ -179,6 +179,7 @@ final class Settings
         ];
         ?>
         <fieldset class="uams-columns-row" data-uams-row>
+            <input type="hidden" name="<?php echo esc_attr($prefix.'[id]'); ?>" value="<?php echo esc_attr($column['id'] ?? ''); ?>">
             <legend class="screen-reader-text"><?php esc_html_e('Column settings', 'uamswp-admin-columns'); ?></legend>
             <label><?php esc_html_e('Type', 'uamswp-admin-columns'); ?>
                 <select name="<?php echo esc_attr($prefix.'[kind]'); ?>">

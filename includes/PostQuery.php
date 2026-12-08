@@ -42,7 +42,7 @@ final readonly class PostQuery
             return self::ORDER[$source] ?? '';
         }
 
-        return self::can_query_meta($screen) && Values::meta_key($column) !== '' ? 'meta' : '';
+        return '';
     }
 
     /**
@@ -68,15 +68,7 @@ final readonly class PostQuery
             };
         }
 
-        return self::can_query_meta($screen) && Values::meta_key($column) !== '' ? 'meta' : '';
-    }
-
-    private static function can_query_meta(string $screen): bool
-    {
-        $type = get_post_type_object(Screens::type($screen));
-
-        return $type !== null && current_user_can($type->cap->edit_others_posts)
-            && current_user_can($type->cap->read_private_posts);
+        return '';
     }
 
     public function register(): void
@@ -92,7 +84,7 @@ final readonly class PostQuery
 
         $id = ListScreen::input(self::FIELD);
         $value = ListScreen::input(self::VALUE);
-        if (isset($this->columns[$id]) && $this->columns[$id]['filter'] && $value !== '') {
+        if (isset($this->columns[$id]) && $this->columns[$id]['filter'] && $value !== '' && strlen($value) <= 200) {
             $this->filter($query, $this->columns[$id], $value);
         }
 
@@ -103,30 +95,7 @@ final readonly class PostQuery
 
         $column = $this->columns[$id];
         $sort = self::sort_type($this->screen, $column);
-        if ($sort === 'meta') {
-            // Correlate one sort value per post so missing and duplicate metadata do not drop or repeat rows.
-            $key = Values::meta_key($column);
-            $numeric = in_array(Values::field($column)['type'] ?? '', ['number', 'range'], true);
-            add_filter('posts_orderby', static function (string $orderby, WP_Query $candidate) use ($query, $key, $numeric): string {
-                if ($candidate !== $query) {
-                    return $orderby;
-                }
-
-                global $wpdb;
-                $direction = strtolower(ListScreen::input('order')) === 'asc' ? 'ASC' : 'DESC';
-                $value = $wpdb->prepare(
-                    'SELECT meta_value FROM %i WHERE post_id = %i.ID AND meta_key = %s ORDER BY meta_id LIMIT 1',
-                    $wpdb->postmeta,
-                    $wpdb->posts,
-                    $key
-                );
-
-                // The subquery is prepared above. Both the cast and direction use fixed values.
-                $expression = $numeric ? "CAST(($value) AS DECIMAL(32,10))" : "($value)";
-
-                return "$expression $direction, {$wpdb->posts}.ID $direction";
-            }, 10, 2);
-        } elseif ($sort !== '') {
+        if ($sort !== '') {
             $query->set('orderby', $sort);
         }
     }
@@ -138,15 +107,6 @@ final readonly class PostQuery
     {
         $kind = self::filter_type($this->screen, $column);
         switch ($kind) {
-            case 'meta':
-                $clause = [
-                    'key' => Values::meta_key($column),
-                    'value' => $value,
-                    'compare' => 'LIKE',
-                ];
-                $current = $query->get('meta_query');
-                $query->set('meta_query', is_array($current) ? ['relation' => 'AND', $current, $clause] : [$clause]);
-                break;
             case 'title':
                 add_filter('posts_where', static function (string $where, WP_Query $candidate) use ($query, $value): string {
                     if ($candidate !== $query) {

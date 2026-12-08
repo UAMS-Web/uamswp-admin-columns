@@ -101,11 +101,23 @@ final readonly class ListScreen
     {
         $prefix = 'uamscol-'.substr(hash('sha256', $viewId), 0, 10).'-';
         $result = [];
-        foreach ($columns as $index => $column) {
-            $result[$prefix.$index] = $column;
+        foreach ($columns as $column) {
+            $id = $column['id'] ?? substr(hash('sha256', serialize($column)), 0, 32);
+            $base = $prefix.$id;
+            $key = $base;
+            for ($i = 2; isset($result[$key]); $i++) {
+                $key = $base.'-'.$i;
+            }
+            $result[$key] = $column;
         }
 
         return $result;
+    }
+
+    /** @param array<string, mixed> $view */
+    public static function revision(array $view): string
+    {
+        return hash('sha256', serialize($view));
     }
 
     /**
@@ -236,12 +248,14 @@ final readonly class ListScreen
     {
         $active = $this->id !== '';
         $columns = $active ? $this->columns() : [];
+        $revision = $active ? self::revision($this->views[$this->id]) : '';
         $filters = array_filter($columns, fn (array $column): bool => $column['filter'] && PostQuery::filter_type($this->screen, $column) !== '');
         $bulk = array_filter($columns, static fn (array $column): bool => $column['bulk']);
         $export = array_filter($columns, static fn (array $column): bool => $column['export']);
         ?>
         <div class="notice uams-columns-tools" id="uams-columns-tools"
              data-view="<?php echo esc_attr($this->id); ?>"
+             data-revision="<?php echo esc_attr($revision); ?>"
              data-screen="<?php echo esc_attr($this->screen); ?>"
              data-ajax="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
              data-action="<?php echo esc_attr(ListActions::EDIT); ?>"
@@ -280,6 +294,7 @@ final readonly class ListScreen
                             <input type="hidden" name="action" value="<?php echo esc_attr(ListActions::EXPORT); ?>">
                             <input type="hidden" name="screen" value="<?php echo esc_attr($this->screen); ?>">
                             <input type="hidden" name="view" value="<?php echo esc_attr($this->id); ?>">
+                            <input type="hidden" name="revision" value="<?php echo esc_attr($revision); ?>">
                             <input type="hidden" name="ids" value="">
                             <button type="submit" class="button"><?php esc_html_e('Export selected to CSV', 'uamswp-admin-columns'); ?></button>
                         </form>
@@ -323,7 +338,7 @@ final readonly class ListScreen
                 <?php } ?>
             </select>
             <label for="uams-columns-filter-value" class="screen-reader-text"><?php esc_html_e('Filter value', 'uamswp-admin-columns'); ?></label>
-            <input id="uams-columns-filter-value" name="<?php echo esc_attr(PostQuery::VALUE); ?>" type="text" value="<?php echo esc_attr(self::input(PostQuery::VALUE)); ?>">
+            <input id="uams-columns-filter-value" name="<?php echo esc_attr(PostQuery::VALUE); ?>" type="text" maxlength="200" value="<?php echo esc_attr(self::input(PostQuery::VALUE)); ?>">
             <button class="button"><?php esc_html_e('Filter', 'uamswp-admin-columns'); ?></button>
             <?php if (self::input(PostQuery::VALUE) !== '') { ?>
                 <a href="<?php echo esc_url($url); ?>"><?php esc_html_e('Clear column filter', 'uamswp-admin-columns'); ?></a>
