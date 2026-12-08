@@ -55,3 +55,11 @@ it('deletes nothing on deactivation', function (): void {
 
     Plugin::deactivate();
 });
+
+it('loads the correct stylesheet and footer script with cache versions', function (): void {
+    Functions\when('plugin_dir_url')->justReturn('https://example.org/plugins/uamswp-admin-columns/');
+    Functions\expect('wp_enqueue_style')->once()->with('uamswp-admin-columns', 'https://example.org/plugins/uamswp-admin-columns/assets/admin.css', [], '0.1.0');
+    Functions\expect('wp_enqueue_script')->once()->with('uamswp-admin-columns', 'https://example.org/plugins/uamswp-admin-columns/assets/admin.js', [], '0.1.0', true);
+
+    Plugin::assets();
+});
