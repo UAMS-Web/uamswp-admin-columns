@@ -1,4 +1,4 @@
-Written against the unreleased `main` branch.
+Written against v0.2.0.
 
 A view can be limited to some roles or some people. Without a limit, everyone who can open the list can choose the view.
 

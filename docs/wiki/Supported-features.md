@@ -1,4 +1,4 @@
-Written against the unreleased `main` branch.
+Written against v0.2.0.
 
 - **Views:** named views with ordered columns, headings, widths, optional horizontal scrolling, and access by role or user ID.
 - **Lists:** posts, pages, custom post types, terms, media in **List mode**, and users.

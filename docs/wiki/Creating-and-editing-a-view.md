@@ -1,4 +1,4 @@
-Written against the unreleased `main` branch.
+Written against v0.2.0.
 
 A view is a named, ordered set of columns for one list screen. Create one under **Settings → Admin Columns**, and change it later by opening it from **Show saved views**.
 
