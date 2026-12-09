@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 A plugin made from the template is public and runs its checks in GitHub Actions, from `.github/workflows/ci.yml`. It runs on every pull request, on every push to `main`, and by hand. A private repository runs the jobs only while the organization variable `RUN_REMOTE_CI` is `true`; [Making a plugin private](Making-a-plugin-private.md) covers that case.
 
 

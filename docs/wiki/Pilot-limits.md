@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 The plugin is in a pilot. These areas need separate validation or implementation:
 
 - Admin Columns Pro filter presets.

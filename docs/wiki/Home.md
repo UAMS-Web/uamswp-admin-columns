@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 # UAMSWP Admin Columns
 
 This wiki holds the long-form guides and reference for the plugin. The [project README](https://github.com/UAMS-Web/uamswp-admin-columns#readme) keeps the overview, requirements and installation.

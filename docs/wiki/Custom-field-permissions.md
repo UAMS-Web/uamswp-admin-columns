@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 Custom metadata and ACF fields are denied by default. The exception is attachment alt text on the Media list, which can be edited. A site opts specific fields in through the `uamswp_admin_columns_allow_field` filter.
 
 ## The filter

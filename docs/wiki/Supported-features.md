@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 - **Views:** named views with ordered columns, headings, widths, optional horizontal scrolling, and access by role or user ID.
 - **Lists:** posts, pages, custom post types, terms, media in **List mode**, and users.
 - **Values:** WordPress columns, common post and media values, ACF fields, custom field values, and post taxonomies. ACF must be active for ACF columns.
