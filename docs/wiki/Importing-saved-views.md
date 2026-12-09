@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 A site that already uses Admin Columns Pro can copy its saved layouts into this plugin instead of rebuilding them.
 
 1. Open **Settings → Admin Columns** and choose **Import saved views**.

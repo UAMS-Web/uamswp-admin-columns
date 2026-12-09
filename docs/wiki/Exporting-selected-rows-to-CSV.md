@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 A list can export the rows a person selects as a CSV file. Which columns are exported is chosen per view: a column is included when its **CSV** switch is on.
 
 1. Open a list with a view that has columns with **CSV** on. Without any, the list offers no export: **Choose a view with export columns and select rows to export.**

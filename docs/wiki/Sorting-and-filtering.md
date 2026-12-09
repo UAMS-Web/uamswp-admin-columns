@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 Sorting and filtering are switched on per column in the view editor, with the **Sort** and **Filter** switches, and take effect only where the column and the list screen support them.
 
 ## Sort

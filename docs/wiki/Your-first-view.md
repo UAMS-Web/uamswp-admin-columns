@@ -1,5 +1,3 @@
-Written against v0.2.0.
-
 This walkthrough ends with a saved view on a list screen that shows the columns you chose. It assumes the plugin is installed and active. For installation, see [Installation (README)](https://github.com/UAMS-Web/uamswp-admin-columns#install-and-try-it).
 
 1. Open **Settings → Admin Columns**. The page lists the views saved on this site under **Saved views**.
