@@ -4,9 +4,9 @@
 
 Keep UAMSWP Admin Columns settings in a separate site option. Import existing layouts by their legacy IDs so a second import preserves any local changes to the copied views. WordPress owns the list queries and row actions. The plugin adds columns and controls through admin hooks.
 
-## 2026-12-26 | Only the unit suite runs on Windows and macOS, and the `legs` job goes (#50)
+## 2026-12-26 | The jobs follow the runners of the shared chain, and the `legs` job goes (#50)
 
-The `checks` call in `ci.yml` sets `all-platform-jobs: pest` in place of `linux-only: false`, and the `legs` job is removed. Pest keeps its three runners, and every other job runs on Linux. The two removed settings prove each release of the shared chain, which `UAMS-Web/wordpress-plugin-template` does for every repository. Dropping Pest on Windows and macOS as well was not chosen: `UAMS-Web/uams-claude-skills#1387` asks that for every public plugin.
+The `checks` call in `ci.yml` keeps `linux-only: false`, and the `legs` job is removed. The shared chain then runs the unit suite on Linux, Windows and macOS and the other jobs on Linux. `UAMS-Web/uams-claude-skills#1387` sets this for every public plugin: unit tests use file paths and run commands, which differ between systems, and the plugins are developed on Windows and macOS. `legs` proves each release of the shared chain, which `UAMS-Web/wordpress-plugin-template` does for every repository. Until the chain moves the audit of the mutation annotations to Linux, that job runs on three systems as well once it is switched on.
 
 ## 2026-12-27 | The integration suite also runs at the floor, WordPress 6.8 on PHP 8.2 (#49)
 
