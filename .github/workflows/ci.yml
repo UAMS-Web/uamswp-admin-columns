@@ -17,7 +17,7 @@ name: CI
 # `checks` job. One definition serves every UAMS-Web repository, so a plugin made from this
 # template does not carry a copy that drifts. The call switches on the three jobs only a
 # plugin runs (`floor-lint`, `download-archive`, `phpcs`), runs the unit suite on Windows and macOS too
-# with `all-platform-jobs: pest`, turns the mutation job off with `mutate: false` until the repository's
+# with `linux-only: false`, turns the mutation job off with `mutate: false` until the repository's
 # coverage is full, and runs the plugin's unit suite as `composer test:unit`. The chain's own header
 # lists every input and its default.
 #
@@ -63,10 +63,10 @@ jobs:
     # newer chain, move the pin to the next tag.
     uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.39.6
     with:
-      # The chain runs every job on `ubuntu-latest` only unless a caller names more runners. The unit
-      # suite also runs on Windows and macOS, where the plugin is developed; every other job reads
-      # the same files on any platform (docs/DECISIONS.md).
-      all-platform-jobs: pest
+      # Every public plugin runs each job on the systems the chain classifies it for: the unit suite on
+      # Linux, Windows and macOS, where the plugin is developed, and the rest on Linux
+      # (docs/DECISIONS.md, UAMS-Web/uams-claude-skills#1387).
+      linux-only: false
       # The mutation job is off while coverage is not full: its full pass scored 32.74% on the audit
       # branch and failed `Chain result` and `CI` for every pull request. Set this back to true (or
       # delete the line) when the repository's coverage ticket closes. The two path inputs below stay
