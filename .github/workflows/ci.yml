@@ -71,7 +71,8 @@ jobs:
       # branch and failed `Chain result` and `CI` for every pull request. Set this back to true (or
       # delete the line) when the repository's coverage ticket closes. The two path inputs below stay
       # so turning it on is one line.
-      mutate: false
+      mutate: true
+      mutate-ignore: true
       mutate-ignore-paths: includes
       # The chain selects changed files from `src` unless told otherwise; the plugin's code is in `includes`.
       mutate-paths: includes
