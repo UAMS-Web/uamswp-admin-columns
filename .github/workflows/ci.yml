@@ -61,7 +61,7 @@ jobs:
     if: ${{ !github.event.repository.private || vars.RUN_REMOTE_CI == 'true' }}
     # Pinned to a tag that carries the plugin inputs (UAMS-Web/uams-ci-workflows#21). To take a
     # newer chain, move the pin to the next tag.
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.39.6
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.41.0
     with:
       # Every public plugin runs each job on the systems the chain classifies it for: the unit suite on
       # Linux, Windows and macOS, where the plugin is developed, and the rest on Linux
